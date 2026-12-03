@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="schoolApp">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmark Academy – Courses</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%235b3df5'/%3E%3Cpath d='M13 8h14v24l-7-6-7 6z' fill='%23ff6b6b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/angular.js/1.8.3/angular.min.js"></script>
+</head>
+<body ng-controller="AuthController as auth" ng-cloak>
+<svg width="0" height="0" style="position:absolute"><symbol id="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#5b3df5"/><path d="M13 8h14v24l-7-6-7 6z" fill="#ff6b6b"/><circle cx="20" cy="15" r="3" fill="#fff"/></symbol></svg>
+
+<!-- ============ SIGN IN / REGISTER ============ -->
+<div class="auth" ng-if="!auth.loggedIn()">
+  <section class="auth-art">
+    <div class="logo"><svg><use href="#logo"/></svg> Bookmark Academy</div>
+    <div><h1>Every course, on one shelf.</h1><p>Teachers build the catalogue. Students find what they need to learn next.</p></div>
+    <div class="shelf" aria-hidden="true">
+      <div class="spine" style="height:150px;background:#5b3df5"></div><div class="spine" style="height:190px;background:#ff6b6b"></div>
+      <div class="spine" style="height:130px;background:#20c9a6"></div><div class="spine" style="height:170px;background:#ffb020"></div>
+      <div class="spine" style="height:120px;background:#3da5ff"></div><div class="spine lean" style="height:160px;background:#e85db0"></div>
+    </div>
+  </section>
+  <section class="auth-form">
+    <div class="auth-card">
+      <h2>{{auth.mode==='login' ? 'Welcome back' : 'Create your account'}}</h2>
+      <p class="sub">{{auth.mode==='login' ? 'Sign in to see your courses.' : 'It takes less than a minute.'}}</p>
+      <div class="alert err" role="alert" ng-if="auth.error">{{auth.error}}</div>
+      <div class="alert ok" role="status" ng-if="auth.message">{{auth.message}}</div>
+      <form ng-submit="auth.submit()" novalidate>
+        <div ng-if="auth.mode==='register'">
+          <label class="field"><span>Full name</span><input ng-model="auth.form.name" autocomplete="name" placeholder="e.g. Priya Raman"></label>
+          <div class="two">
+            <label class="field"><span>Date of birth</span><input type="date" ng-model="auth.form.dob"></label>
+            <label class="field"><span>I am a</span><select ng-model="auth.form.designation"><option value="">Choose…</option><option>Teacher</option><option>Student</option></select></label>
+          </div>
+        </div>
+        <label class="field"><span>Email</span><input type="email" ng-model="auth.form.email" autocomplete="email" placeholder="you@school.com"></label>
+        <label class="field"><span>Password</span><input type="password" ng-model="auth.form.password" autocomplete="current-password" placeholder="At least 6 characters"></label>
+        <button class="btn" type="submit" ng-disabled="auth.busy" style="width:100%;justify-content:center">
+          {{auth.busy ? 'Please wait…' : (auth.mode==='login' ? 'Sign in' : 'Create account')}}</button>
+      </form>
+      <p class="switch">{{auth.mode==='login' ? 'New here?' : 'Already registered?'}}
+        <button class="link" type="button" ng-click="auth.toggle()">{{auth.mode==='login' ? 'Create an account' : 'Sign in'}}</button></p>
+    </div>
+  </section>
+</div>
+
+<!-- ============ COURSES ============ -->
+<div ng-if="auth.loggedIn()" ng-controller="CourseController as vm">
+  <header class="top"><div class="top-in">
+    <div class="logo"><svg><use href="#logo"/></svg> Bookmark Academy</div>
+    <div class="me">
+      <div class="avatar" aria-hidden="true">{{vm.initials()}}</div>
+      <div><b>{{vm.name()}}</b><span class="role {{vm.role()}}">{{vm.role()}}</span></div>
+      <button class="btn ghost sm" ng-click="auth.logout()">Sign out</button>
+    </div>
+  </div></header>
+
+  <main>
+    <section class="hero">
+      <div><h2>{{vm.greeting()}}, {{vm.firstName()}}</h2>
+        <p ng-if="vm.isTeacher()">You can add, edit and remove courses. {{vm.courses.length}} on the shelf.</p>
+        <p ng-if="!vm.isTeacher()">Browse the catalogue below. {{vm.courses.length}} courses available.</p></div>
+      <div class="tools">
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input ng-model="vm.search" placeholder="Search courses" aria-label="Search courses"></label>
+        <button class="btn" ng-if="vm.isTeacher()" ng-click="vm.openForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add course</button>
+      </div>
+    </section>
+
+    <div class="alert err" role="alert" ng-if="vm.error">{{vm.error}} <button class="link" ng-click="vm.load()">Try again</button></div>
+
+    <div class="grid" ng-if="vm.loading"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+
+    <div class="empty" ng-if="!vm.loading && !vm.error && !vm.courses.length">
+      <h3>Your shelf is empty</h3>
+      <p ng-if="vm.isTeacher()">Add the first course so students can find it.</p>
+      <p ng-if="!vm.isTeacher()">No courses have been added yet. Please check back soon.</p>
+      <button class="btn" ng-if="vm.isTeacher()" ng-click="vm.openForm()">Add the first course</button>
+    </div>
+    <div class="empty" ng-if="!vm.loading && vm.courses.length && !vm.visibleCount()">
+      <h3>Nothing matches “{{vm.search}}”</h3><p>Try a different word.</p><button class="btn ghost" ng-click="vm.search=''">Clear search</button>
+    </div>
+
+    <div class="grid" ng-if="!vm.loading">
+      <article class="book" ng-repeat="c in vm.courses | filter:vm.matches">
+        <div class="cover" ng-style="{background: vm.color(c)}"><i aria-hidden="true">{{vm.initial(c)}}</i></div>
+        <div class="body">
+          <h3>{{c.title}}</h3>
+          <p>{{c.description || 'No description yet.'}}</p>
+          <div class="acts" ng-if="vm.isTeacher()">
+            <button class="btn ghost sm" ng-click="vm.openForm(c)">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>
+            <button class="btn ghost sm" ng-click="vm.askDelete(c)">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- add / edit -->
+  <div class="overlay" ng-if="vm.showForm" ng-click="vm.closeForm()">
+    <form class="modal" role="dialog" aria-modal="true" ng-click="$event.stopPropagation()" ng-submit="vm.save()" novalidate>
+      <h3>{{vm.form.id ? 'Edit course' : 'Add a course'}}</h3>
+      <div class="alert err" role="alert" ng-if="vm.formError">{{vm.formError}}</div>
+      <label class="field"><span>Course title</span><input ng-model="vm.form.title" maxlength="150" placeholder="e.g. Algebra Basics" autofocus></label>
+      <label class="field"><span>Description <small>(optional)</small></span><input ng-model="vm.form.description" maxlength="500" placeholder="One line about the course"></label>
+      <div class="acts"><button type="button" class="btn ghost" ng-click="vm.closeForm()">Cancel</button>
+        <button class="btn" type="submit" ng-disabled="vm.saving">{{vm.saving ? 'Saving…' : (vm.form.id ? 'Save changes' : 'Add course')}}</button></div>
+    </form>
+  </div>
+
+  <!-- delete confirm -->
+  <div class="overlay" ng-if="vm.toDelete" ng-click="vm.cancelDelete()">
+    <div class="modal" role="alertdialog" aria-modal="true" ng-click="$event.stopPropagation()">
+      <h3>Delete this course?</h3>
+      <p style="color:var(--mut);margin:0 0 14px">“{{vm.toDelete.title}}” will be removed for everyone. This can’t be undone.</p>
+      <div class="acts"><button class="btn ghost" ng-click="vm.cancelDelete()">Keep it</button><button class="btn danger" ng-click="vm.confirmDelete()">Delete course</button></div>
+    </div>
+  </div>
+
+  <div class="toast {{vm.toast.type}}" role="status" ng-if="vm.toast">{{vm.toast.text}}</div>
+</div>
+
+<script src="js/app.js"></script>
+</body></html>
